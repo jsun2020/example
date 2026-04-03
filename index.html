@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#10b981">
+<title>暑假作业打卡器</title>
+<style>
+:root{--p:#10b981;--pd:#059669;--pl:#d1fae5;--bg:#f0fdf4;--acc:#f59e0b;--r:#ef4444;--g1:#1f2937;--g3:#6b7280;--g4:#9ca3af;--g5:#d1d5db;--g6:#e5e7eb;--g7:#f3f4f6;--w:#fff;--radius:12px}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{background:var(--bg);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;color:var(--g1);-webkit-font-smoothing:antialiased}
+body{max-width:430px;margin:0 auto;min-height:100vh;position:relative}
+#app{min-height:100vh;display:flex;flex-direction:column}
+.hide{display:none!important}
+.page{padding:16px;flex:1;padding-bottom:80px}
+.page-title{font-size:22px;font-weight:700;margin-bottom:16px}
+.card{background:var(--w);border-radius:16px;padding:16px;box-shadow:0 1px 3px rgba(0,0,0,.06);margin-bottom:12px}
+.btn{border:none;border-radius:var(--radius);padding:14px 24px;font-size:16px;font-weight:600;cursor:pointer;width:100%;transition:all .2s;display:block;text-align:center}
+.btn-p{background:var(--p);color:var(--w)}.btn-p:hover{background:var(--pd)}.btn-p:disabled{background:var(--g4);cursor:not-allowed}
+.btn-s{background:var(--w);color:var(--p);border:1.5px solid var(--p)}
+input[type=text],input[type=date]{width:100%;padding:12px 16px;border:1.5px solid var(--g6);border-radius:var(--radius);font-size:15px;outline:none;transition:border-color .2s;background:var(--w);font-family:inherit}
+input:focus{border-color:var(--p)}
+.flex{display:flex}.flex-col{flex-direction:column}.items-center{align-items:center}.justify-center{justify-content:center}.justify-between{justify-content:space-between}
+.gap-2{gap:8px}.gap-3{gap:12px}.gap-4{gap:16px}
+.flex-1{flex:1}.text-center{text-align:center}
+.mt-2{margin-top:8px}.mt-3{margin-top:12px}.mt-4{margin-top:16px}.mb-2{margin-bottom:8px}.mb-3{margin-bottom:12px}.mb-4{margin-bottom:16px}
+
+/* Tab bar */
+.tab-bar{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:430px;background:var(--w);border-top:1px solid var(--g6);display:flex;padding:6px 0;padding-bottom:max(6px,env(safe-area-inset-bottom));z-index:100}
+.tab-item{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:var(--g4);cursor:pointer;border:none;background:none;padding:4px 0}
+.tab-item.active{color:var(--p)}
+.tab-item svg{width:22px;height:22px}
+
+/* Toast */
+.toast{position:fixed;top:60px;left:50%;transform:translateX(-50%);background:var(--g1);color:var(--w);padding:10px 20px;border-radius:8px;font-size:14px;z-index:9999;animation:toast-in .3s;white-space:nowrap}
+@keyframes toast-in{from{opacity:0;transform:translateX(-50%) translateY(-10px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}
+
+/* Checkbox */
+.task-cb{width:28px;height:28px;border-radius:8px;border:2px solid var(--g5);display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all .2s;flex-shrink:0}
+.task-cb.done{background:var(--p);border-color:var(--p)}
+
+/* Progress ring */
+.ring-wrap{position:relative;display:inline-block}
+.ring-text{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+
+/* Confetti */
+@keyframes confetti-fall{0%{opacity:1;transform:translateY(-20px) rotate(0)}100%{opacity:0;transform:translateY(100vh) rotate(720deg)}}
+.confetti{position:fixed;width:10px;height:10px;border-radius:2px;animation:confetti-fall 2.5s ease-in forwards;z-index:9999}
+
+/* Heatmap */
+.hm-cell{width:14px;height:14px;border-radius:3px;display:flex;align-items:center;justify-content:center;font-size:10px}
+
+/* Role cards */
+.role-card{flex:1;padding:12px;border-radius:12px;border:2px solid var(--g6);display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;background:var(--w);transition:all .2s}
+.role-card.sel{border-color:var(--p);background:#ecfdf5}
+.role-card .icon{font-size:28px}.role-card .label{font-size:14px;font-weight:500;color:var(--g3)}
+.role-card.sel .label{color:var(--pd)}
+
+/* Subject chips */
+.chip{padding:6px 14px;border-radius:20px;font-size:14px;font-weight:500;cursor:pointer;border:none;transition:all .2s}
+.chip-off{background:var(--g7);color:var(--g3)}.chip-on{background:var(--p);color:var(--w)}
+
+/* Bar chart */
+.bar{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px}
+.bar-fill{width:100%;border-radius:4px 4px 0 0;background:#34d399;transition:height .3s}
+.bar-label{font-size:9px;color:var(--g4)}
+
+/* Badge */
+.badge-card{padding:12px;border-radius:12px;text-align:center}
+.badge-card.earned{background:#fffbeb}.badge-card.locked{background:var(--g7);opacity:.5}
+.badge-icon{font-size:28px}.badge-name{font-size:13px;font-weight:500;margin-top:4px}.badge-date{font-size:10px;color:var(--g4);margin-top:2px}
+
+/* Streak banner */
+.streak-banner{background:linear-gradient(135deg,#10b981,#14b8a6);color:var(--w);border-radius:16px;padding:20px;text-align:center;margin-bottom:16px}
+.streak-num{font-size:42px;font-weight:700}.streak-label{font-size:14px;opacity:.9}
+.streak-stats{display:flex;justify-content:space-around;margin-top:12px}
+.streak-stat{text-align:center}.streak-stat .v{font-size:22px;font-weight:700}.streak-stat .l{font-size:12px;opacity:.8}
+
+/* Photo */
+.photo-thumb{width:48px;height:48px;border-radius:8px;object-fit:cover}
+.photo-wrap{position:relative;display:inline-block}
+.photo-del{position:absolute;top:-6px;right:-6px;width:18px;height:18px;border-radius:50%;background:#ef4444;color:#fff;border:none;cursor:pointer;font-size:12px;line-height:18px;text-align:center;padding:0;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.photo-add{width:48px;height:48px;border-radius:8px;border:1.5px dashed var(--g5);display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--g4);font-size:20px}
+.lightbox{position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px;cursor:pointer}
+.lightbox img{max-width:100%;max-height:90vh;border-radius:8px;object-fit:contain}
+.lightbox-close{position:absolute;top:16px;right:16px;width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.2);border:none;color:#fff;font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+
+/* Pomodoro */
+.pomo-time{font-size:48px;font-weight:700;font-variant-numeric:tabular-nums;font-family:'Courier New',monospace}
+.pomo-btn{width:56px;height:56px;border-radius:50%;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:22px}
+
+/* Parent student card */
+.student-card{cursor:pointer;transition:background .2s}
+.student-card:active{background:#f9fafb}
+.avatar{border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;flex-shrink:0}
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+// ===== DATA LAYER =====
+const STORAGE_KEY = 'summer-checkin-v2';
+const SUBJECTS = ['语文','数学','英语','物理','化学','生物','历史','地理','体育','课外阅读'];
+const BADGES = {streak_3:{icon:'🔥',label:'连续3天'},streak_7:{icon:'🌟',label:'连续7天'},streak_14:{icon:'⭐',label:'连续14天'},streak_30:{icon:'🏆',label:'连续30天'},all_done:{icon:'✅',label:'全部完成'}};
+
+function genId(){return Math.random().toString(36).substr(2,9)+Date.now().toString(36)}
+function genCode(){return String(Math.floor(100000+Math.random()*900000))}
+function todayStr(){return new Date().toISOString().slice(0,10)}
+function fmtDate(s){const d=new Date(s+'T00:00:00');return `${d.getMonth()+1}月${d.getDate()}日`}
+function daysBetween(a,b){return Math.round((new Date(b)-new Date(a))/864e5)}
+
+let DB = {users:[],bindings:[],plans:[],tasks:[],checkins:[],achievements:[],currentUserId:null};
+
+function load(){try{const s=localStorage.getItem(STORAGE_KEY);if(s)DB=JSON.parse(s)}catch(e){}}
+function save(){localStorage.setItem(STORAGE_KEY,JSON.stringify(DB))}
+function curUser(){return DB.users.find(u=>u.id===DB.currentUserId)||null}
+
+function register(name,role){
+  let u=DB.users.find(x=>x.nickname===name);
+  if(u){DB.currentUserId=u.id;save();return u}
+  u={id:genId(),role,nickname:name,createdAt:new Date().toISOString()};
+  DB.users.push(u);DB.currentUserId=u.id;
+  if(role==='student'){DB.bindings.push({id:genId(),parentId:'',studentId:u.id,status:'pending',inviteCode:genCode(),createdAt:new Date().toISOString()})}
+  save();return u;
+}
+function logout(){DB.currentUserId=null;save()}
+function getActivePlan(sid){return DB.plans.find(p=>p.studentId===sid&&p.status==='active')}
+function getActivePlans(sid){return DB.plans.filter(p=>p.studentId===sid&&p.status==='active')}
+function getAllActiveTasks(sid){const plans=getActivePlans(sid);return plans.flatMap(p=>getTasksForPlan(p.id))}
+function getTasksForPlan(pid){return DB.tasks.filter(t=>t.planId===pid).sort((a,b)=>a.sortOrder-b.sortOrder)}
+function getCheckin(tid,sid,date){return DB.checkins.find(c=>c.taskId===tid&&c.studentId===sid&&c.checkinDate===date)}
+function getDayCheckins(sid,date){return DB.checkins.filter(c=>c.studentId===sid&&c.checkinDate===date)}
+function getDayRate(sid,date){const ts=getAllActiveTasks(sid);if(!ts.length)return 0;const dc=getDayCheckins(sid,date);const done=ts.filter(t=>dc.some(c=>c.taskId===t.id&&c.isCompleted)).length;return done/ts.length}
+function isAllDone(sid,date){return getDayRate(sid,date)===1}
+function toggleCheckin(tid,date){
+  const u=curUser();const ex=getCheckin(tid,u.id,date);
+  if(ex){ex.isCompleted=!ex.isCompleted}
+  else{DB.checkins.push({id:genId(),taskId:tid,studentId:u.id,checkinDate:date,isCompleted:true,photoUrls:[],durationMinutes:0,createdAt:new Date().toISOString()})}
+  save()
+}
+function addPhoto(tid,date,dataUrl){
+  const u=curUser();let ex=getCheckin(tid,u.id,date);
+  if(!ex){ex={id:genId(),taskId:tid,studentId:u.id,checkinDate:date,isCompleted:true,photoUrls:[],durationMinutes:0,createdAt:new Date().toISOString()};DB.checkins.push(ex)}
+  if(ex.photoUrls.length>=3)return false;
+  ex.photoUrls.push(dataUrl);ex.isCompleted=true;save();return true
+}
+function deletePhoto(tid,date,idx){
+  const u=curUser();const ex=getCheckin(tid,u.id,date);
+  if(!ex||!ex.photoUrls||idx<0||idx>=ex.photoUrls.length)return;
+  ex.photoUrls.splice(idx,1);
+  if(ex.photoUrls.length===0&&!ex.isCompleted){}
+  save();render()
+}
+function recordPomo(tid,date,mins){
+  const u=curUser();let ex=getCheckin(tid,u.id,date);
+  if(!ex){ex={id:genId(),taskId:tid,studentId:u.id,checkinDate:date,isCompleted:true,photoUrls:[],durationMinutes:0,createdAt:new Date().toISOString()};DB.checkins.push(ex)}
+  ex.durationMinutes=(ex.durationMinutes||0)+mins;ex.isCompleted=true;save()
+}
+function createPlan(name,start,end,taskDefs,studentId){
+  const sid=studentId||curUser().id;
+  const creatorId=curUser().id;
+  const plan={id:genId(),studentId:sid,creatorId:creatorId,planName:name,startDate:start,endDate:end,status:'active',createdAt:new Date().toISOString()};
+  DB.plans.push(plan);
+  taskDefs.forEach((t,i)=>{DB.tasks.push({id:genId(),planId:plan.id,taskName:t.taskName,subject:t.subject||'',taskType:t.taskType,dailyTargetMinutes:t.dailyTargetMinutes||0,sortOrder:i})});
+  save();return plan
+}
+function archivePlan(pid){const p=DB.plans.find(x=>x.id===pid);if(p)p.status='archived';save()}
+function getInviteCode(sid){const b=DB.bindings.find(x=>x.studentId===sid&&x.parentId==='');return b?b.inviteCode:''}
+function bindParent(code){
+  const u=curUser();if(u.role!=='parent')return false;
+  const b=DB.bindings.find(x=>x.inviteCode===code&&x.parentId==='');if(!b)return false;
+  const pc=DB.bindings.filter(x=>x.parentId===u.id&&x.status==='active').length;if(pc>=5)return false;
+  const sc=DB.bindings.filter(x=>x.studentId===b.studentId&&x.status==='active').length;if(sc>=3)return false;
+  b.parentId=u.id;b.status='active';save();return true
+}
+function getBoundStudents(pid){const bs=DB.bindings.filter(b=>b.parentId===pid&&b.status==='active');return bs.map(b=>DB.users.find(u=>u.id===b.studentId)).filter(Boolean)}
+function getBoundParents(sid){const bs=DB.bindings.filter(b=>b.studentId===sid&&b.status==='active');return bs.map(b=>DB.users.find(u=>u.id===b.parentId)).filter(Boolean)}
+function getCompletedDatesSet(sid){
+  const ts=getAllActiveTasks(sid);if(!ts.length)return new Set();
+  const dm=new Map();const cs=DB.checkins.filter(c=>c.studentId===sid&&c.isCompleted);
+  for(const c of cs){if(ts.some(t=>t.id===c.taskId)){dm.set(c.checkinDate,(dm.get(c.checkinDate)||0)+1)}}
+  const s=new Set();for(const[d,n]of dm){if(n>=ts.length)s.add(d)}return s
+}
+function getStreak(sid){const s=getCompletedDatesSet(sid);let n=0;const d=new Date(todayStr()+'T00:00:00');while(s.has(d.toISOString().slice(0,10))){n++;d.setDate(d.getDate()-1)}return n}
+function checkBadges(sid){
+  const streak=getStreak(sid);const ex=DB.achievements.filter(a=>a.studentId===sid);const has=t=>ex.some(a=>a.badgeType===t);
+  const awards=[];const sb=[[3,'streak_3'],[7,'streak_7'],[14,'streak_14'],[30,'streak_30']];
+  for(const[d,b]of sb){if(streak>=d&&!has(b)){const a={id:genId(),studentId:sid,badgeType:b,earnedAt:new Date().toISOString()};DB.achievements.push(a);awards.push(a)}}
+  if(isAllDone(sid,todayStr())&&!has('all_done')){const a={id:genId(),studentId:sid,badgeType:'all_done',earnedAt:new Date().toISOString()};DB.achievements.push(a);awards.push(a)}
+  if(awards.length)save();return awards
+}
+
+// ===== UI LAYER =====
+const $=id=>document.getElementById(id);
+let currentPage='login';
+let toastTimer=null;
+let pomoInterval=null;
+let pomoTask=null;
+let pomoRemaining=0;
+let pomoRunning=false;
+let pomoElapsed=0;
+
+function showLightbox(url){
+  const overlay=document.createElement('div');overlay.className='lightbox';
+  overlay.innerHTML=`<button class="lightbox-close" onclick="event.stopPropagation();this.parentElement.remove()">&times;</button><img src="${url}" onclick="event.stopPropagation()">`;
+  overlay.onclick=function(){overlay.remove()};
+  document.body.appendChild(overlay)
+}
+function showToast(msg){
+  let t=document.querySelector('.toast');if(t)t.remove();
+  t=document.createElement('div');t.className='toast';t.textContent=msg;document.body.appendChild(t);
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.remove(),2500)
+}
+
+function showConfetti(){
+  const colors=['#10b981','#f59e0b','#ef4444','#8b5cf6','#3b82f6','#ec4899'];
+  for(let i=0;i<30;i++){const d=document.createElement('div');d.className='confetti';d.style.left=Math.random()*100+'%';d.style.top='0';d.style.background=colors[Math.floor(Math.random()*colors.length)];d.style.animationDelay=Math.random()*.5+'s';d.style.borderRadius=Math.random()>.5?'50%':'2px';d.style.width=(6+Math.random()*8)+'px';d.style.height=(6+Math.random()*8)+'px';document.body.appendChild(d);setTimeout(()=>d.remove(),3000)}
+}
+
+function ringSVG(pct,size,sw,child){
+  const r=(size-sw)/2;const c=2*Math.PI*r;const o=c-(pct/100)*c;
+  return `<div class="ring-wrap" style="width:${size}px;height:${size}px"><svg width="${size}" height="${size}"><circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="#e5e7eb" stroke-width="${sw}"/><circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="#10b981" stroke-width="${sw}" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${o}" style="transform:rotate(-90deg);transform-origin:50% 50%;transition:stroke-dashoffset .5s"/></svg><div class="ring-text">${child}</div></div>`
+}
+
+function svgIcon(name){
+  const icons={
+    check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M20 6L9 17l-5-5"/></svg>',
+    checkcircle:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m9 11 3 3L22 4"/></svg>',
+    chart:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>',
+    trophy:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>',
+    user:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>',
+    eye:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>',
+    camera:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>',
+    clock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>',
+    plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>',
+    x:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>',
+    back:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg>',
+    play:'<svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5,3 19,12 5,21"/></svg>',
+    pause:'<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>',
+    logout:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16,17 21,12 16,7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>',
+    copy:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>',
+    book:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3H3z"/></svg>',
+    right:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg>',
+  };
+  return icons[name]||'';
+}
+
+function nav(page){currentPage=page;render()}
+
+function render(){
+  const u=curUser();
+  if(!u){currentPage='login'}
+  else if(currentPage==='login'){currentPage=u.role==='parent'?'parent':'checkin'}
+
+  let html='';
+  switch(currentPage){
+    case'login':html=renderLogin();break;
+    case'checkin':html=renderCheckin();break;
+    case'create-plan':html=renderCreatePlan();break;
+    case'plan-detail':html=renderPlanDetail();break;
+    case'parent':html=renderParent();break;
+    case'parent-detail':html=renderParentDetail();break;
+    case'parent-assign':html=renderParentAssign();break;
+    case'achievements':html=renderAchievements();break;
+    case'stats':html=renderStats();break;
+    case'profile':html=renderProfile();break;
+    case'pomodoro':html=renderPomodoro();break;
+  }
+  if(u&&currentPage!=='login'&&currentPage!=='pomodoro'){
+    html+=renderTabBar();
+  }
+  $('app').innerHTML=html;
+  bindEvents();
+}
+
+// ===== PAGES =====
+function renderLogin(){
+  return `<div class="page flex flex-col justify-center" style="min-height:100vh">
+    <div class="text-center mb-4">
+      <div style="width:64px;height:64px;background:var(--p);border-radius:16px;display:flex;align-items:center;justify-content:center;margin:0 auto 12px;color:white">${svgIcon('book')}</div>
+      <h1 style="font-size:24px;font-weight:700">暑假作业打卡器</h1>
+      <p style="color:var(--g3);font-size:14px;margin-top:4px">每天打卡，养成好习惯</p>
+    </div>
+    <div class="card">
+      <label style="font-size:14px;color:var(--g3);display:block;margin-bottom:4px">选择身份</label>
+      <div class="flex gap-3 mb-4">
+        <div class="role-card sel" id="role-student" onclick="selectRole('student')">
+          <span class="icon">🎓</span><span class="label">学生</span>
+        </div>
+        <div class="role-card" id="role-parent" onclick="selectRole('parent')">
+          <span class="icon">👨‍👩‍👧</span><span class="label">家长</span>
+        </div>
+      </div>
+      <label style="font-size:14px;color:var(--g3);display:block;margin-bottom:4px">输入您的名字</label>
+      <input type="text" id="login-name" placeholder="输入名字即可开始使用" maxlength="50" style="margin-bottom:12px">
+      <p style="font-size:12px;color:var(--g4);text-align:center;margin-bottom:12px">输入名字后自动创建账户，无需密码</p>
+      <button class="btn btn-p" onclick="doLogin()">开始使用</button>
+    </div>
+  </div>`;
+}
+
+let selectedRole='student';
+function selectRole(r){
+  selectedRole=r;
+  document.querySelectorAll('.role-card').forEach(el=>el.classList.remove('sel'));
+  $('role-'+r).classList.add('sel');
+}
+
+function doLogin(){
+  const name=($('login-name')||{}).value?.trim();
+  if(!name){showToast('请输入您的名字');return}
+  const u=register(name,selectedRole);
+  showToast('欢迎，'+u.nickname+'!');
+  nav(u.role==='parent'?'parent':'checkin');
+}
+
+function renderCheckin(){
+  const u=curUser();const plans=getActivePlans(u.id);
+  if(!plans.length){
+    return `<div class="page flex flex-col items-center justify-center" style="min-height:60vh">
+      <div style="width:80px;height:80px;background:#d1fae5;border-radius:50%;display:flex;align-items:center;justify-content:center;margin-bottom:16px;color:#10b981">${svgIcon('plus')}</div>
+      <h2 style="font-size:18px;font-weight:600;margin-bottom:8px">还没有学习计划</h2>
+      <p style="color:var(--g4);font-size:14px;text-align:center;margin-bottom:24px">创建一个暑假学习计划，<br>或等待家长为你分配任务</p>
+      <button class="btn btn-p" style="max-width:200px" onclick="nav('create-plan')">创建计划</button>
+    </div>`;
+  }
+  const date=todayStr();const rate=getDayRate(u.id,date);const allDoneNow=isAllDone(u.id,date);
+
+  let tasksHtml='';
+  for(const plan of plans){
+    const tasks=getTasksForPlan(plan.id);
+    const isParent=plan.creatorId&&plan.creatorId!==u.id;
+    const planLabel=plans.length>1?`<div style="font-size:12px;color:var(--g3);font-weight:600;margin:16px 0 8px;padding-left:4px">${plan.planName}${isParent?' <span style="font-size:11px;color:#9333ea;background:#f3e8ff;padding:1px 6px;border-radius:6px">家长分配</span>':''}</div>`:'';
+    tasksHtml+=planLabel;
+    for(const t of tasks){
+      const ci=getCheckin(t.id,u.id,date);const done=ci?.isCompleted||false;const photos=ci?.photoUrls||[];const dur=ci?.durationMinutes||0;
+      let btns='';
+      if(t.taskType.includes('photo')){btns+=`<button style="width:32px;height:32px;border-radius:8px;background:#eff6ff;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;color:#3b82f6" onclick="doPhoto('${t.id}')" title="拍照">${svgIcon('camera')}</button>`}
+      if(t.taskType.includes('pomodoro')){btns+=`<button style="width:32px;height:32px;border-radius:8px;background:#fff7ed;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;color:#f97316" onclick="startPomo('${t.id}',${t.dailyTargetMinutes||25})" title="番茄钟">${svgIcon('clock')}</button>`}
+      let photoHtml='';
+      if(photos.length>0){photoHtml=`<div class="flex gap-2 mt-2" style="margin-left:40px;flex-wrap:wrap">${photos.map((url,i)=>`<div class="photo-wrap"><img src="${url}" class="photo-thumb" style="cursor:pointer" onclick="showLightbox(this.src)"><button class="photo-del" onclick="event.stopPropagation();deletePhoto('${t.id}','${date}',${i})" title="删除">&times;</button></div>`).join('')}${photos.length<3&&t.taskType.includes('photo')?`<div class="photo-add" onclick="doPhoto('${t.id}')">+</div>`:''}</div>`}
+      let durHtml=dur>0?`<div style="margin-left:40px;margin-top:4px;font-size:12px;color:#f97316">已专注 ${dur} 分钟</div>`:'';
+      tasksHtml+=`<div class="card" style="${done?'opacity:.7':''}">
+        <div class="flex items-center gap-3">
+          <div class="task-cb ${done?'done':''}" onclick="doToggle('${t.id}')">
+            ${done?`<span style="color:white">${svgIcon('check')}</span>`:''}
+          </div>
+          <div class="flex-1" style="min-width:0">
+            <div style="font-weight:500;font-size:14px;${done?'text-decoration:line-through;color:var(--g4)':''}">${t.taskName}</div>
+            ${t.subject?`<span style="font-size:12px;color:var(--g4)">${t.subject}</span>`:''}
+          </div>
+          <div class="flex gap-2">${btns}</div>
+        </div>${photoHtml}${durHtml}
+      </div>`;
+    }
+  }
+
+  // Plan cards at bottom
+  let planCardsHtml=plans.map(plan=>{
+    const isParent=plan.creatorId&&plan.creatorId!==u.id;
+    return `<div class="card flex items-center justify-between" style="cursor:pointer;margin-bottom:8px" onclick="viewPlanDetail='${plan.id}';nav('plan-detail')">
+      <div><p style="font-size:14px;font-weight:500">${plan.planName}${isParent?' <span style="font-size:12px;color:#9333ea;background:#f3e8ff;padding:2px 8px;border-radius:8px">家长分配</span>':''}</p><p style="font-size:12px;color:var(--g4)">${fmtDate(plan.startDate)} - ${fmtDate(plan.endDate)}</p></div>
+      <span style="color:var(--g4)">${svgIcon('right')}</span>
+    </div>`}).join('');
+
+  return `<div class="page">
+    <div class="flex items-center justify-between mb-4">
+      <div><h1 style="font-size:20px;font-weight:700">今日打卡</h1><p style="font-size:14px;color:var(--g4)">${fmtDate(date)}</p></div>
+      ${ringSVG(rate*100,56,5,`<span style="font-size:12px;font-weight:700">${Math.round(rate*100)}%</span>`)}
+    </div>
+    ${allDoneNow?'<div class="card" style="background:#ecfdf5;border:1px solid #a7f3d0;text-align:center"><span style="font-size:18px">🎉</span><p style="color:#047857;font-weight:600;font-size:14px">今日任务全部完成！</p></div>':''}
+    ${tasksHtml}
+    <div style="margin-top:16px">
+      <div class="flex items-center justify-between mb-2"><p style="font-size:13px;color:var(--g3);font-weight:500">我的计划</p><button style="font-size:13px;color:var(--p);font-weight:500;background:none;border:none;cursor:pointer" onclick="nav('create-plan')">+ 新建计划</button></div>
+      ${planCardsHtml}
+    </div>
+  </div>`;
+}
+
+function doToggle(tid){
+  toggleCheckin(tid,todayStr());
+  render();
+  const u=curUser();
+  setTimeout(()=>{if(isAllDone(u.id,todayStr())){showConfetti();showToast('太棒了！今日全部完成！');checkBadges(u.id)}},100);
+}
+function doPhoto(tid){
+  const u=curUser();const ci=getCheckin(tid,u.id,todayStr());
+  if(ci&&ci.photoUrls&&ci.photoUrls.length>=3){showToast('每个任务每天最多3张照片');return}
+  const inp=document.createElement('input');inp.type='file';inp.accept='image/*';inp.capture='environment';
+  inp.onchange=function(){
+    const file=inp.files[0];if(!file)return;
+    if(file.size>5*1024*1024){showToast('图片不能超过5MB');return}
+    const reader=new FileReader();
+    reader.onload=function(){
+      const img=new Image();img.onload=function(){
+        const max=800;let w=img.width,h=img.height;
+        if(w>max||h>max){if(w>h){h=Math.round(h*max/w);w=max}else{w=Math.round(w*max/h);h=max}}
+        const cv=document.createElement('canvas');cv.width=w;cv.height=h;
+        cv.getContext('2d').drawImage(img,0,0,w,h);
+        const dataUrl=cv.toDataURL('image/jpeg',0.7);
+        if(addPhoto(tid,todayStr(),dataUrl)){showToast('照片已上传');render()}
+        else{showToast('每个任务每天最多3张照片')}
+      };img.src=reader.result;
+    };reader.readAsDataURL(file);
+  };inp.click();
+}
+
+function startPomo(tid,mins){
+  pomoTask={id:tid,minutes:mins};pomoRemaining=mins*60;pomoRunning=false;pomoElapsed=0;
+  nav('pomodoro');
+}
+
+function renderPomodoro(){
+  if(!pomoTask)return renderCheckin();
+  const t=DB.tasks.find(x=>x.id===pomoTask.id);const mins=Math.floor(pomoRemaining/60);const secs=pomoRemaining%60;
+  const total=pomoTask.minutes*60;const pct=((total-pomoRemaining)/total)*100;
+  return `<div class="page flex flex-col items-center" style="padding-top:40px">
+    <h2 style="font-size:18px;font-weight:600;margin-bottom:24px">${t?t.taskName:''} - 专注计时</h2>
+    ${ringSVG(pct,180,10,`<div class="text-center"><div class="pomo-time">${String(mins).padStart(2,'0')}:${String(secs).padStart(2,'0')}</div><div style="font-size:12px;color:var(--g4);margin-top:4px">${pomoRunning?'专注中...':pomoRemaining===total?'准备开始':'已暂停'}</div></div>`)}
+    <div class="flex gap-3 mt-4">
+      <button class="pomo-btn" style="background:var(--p);color:white" onclick="togglePomo()">${pomoRunning?svgIcon('pause'):svgIcon('play')}</button>
+      <button class="pomo-btn" style="background:var(--g6);color:var(--g3)" onclick="stopPomo()">⏹</button>
+    </div>
+  </div>`;
+}
+
+function togglePomo(){
+  if(pomoRunning){pomoRunning=false;clearInterval(pomoInterval)}
+  else{pomoRunning=true;pomoInterval=setInterval(()=>{
+    if(pomoRemaining<=1){clearInterval(pomoInterval);pomoRunning=false;pomoRemaining=0;
+      const mins=pomoTask.minutes;recordPomo(pomoTask.id,todayStr(),mins);showToast('专注 '+mins+' 分钟，已记录！');checkBadges(curUser().id);pomoTask=null;nav('checkin');return}
+    pomoRemaining--;pomoElapsed++;render()
+  },1000)}
+  render()
+}
+function stopPomo(){
+  clearInterval(pomoInterval);pomoRunning=false;
+  const elapsedMins=Math.ceil(pomoElapsed/60);
+  if(elapsedMins>0){recordPomo(pomoTask.id,todayStr(),elapsedMins);showToast('已记录 '+elapsedMins+' 分钟');checkBadges(curUser().id)}
+  pomoTask=null;nav('checkin')
+}
+
+function renderCreatePlan(){
+  const u=curUser();const actives=getActivePlans(u.id);
+  let activeHtml='';
+  if(actives.length>=5){activeHtml=`<div class="card" style="background:#fffbeb;border:1px solid #fde68a"><p style="font-size:14px;color:#92400e">您已有${actives.length}个活跃计划，请先归档部分计划再创建新计划</p></div>`}
+  else if(actives.length>0){activeHtml=`<div class="card" style="background:#eff6ff;border:1px solid #bfdbfe"><p style="font-size:14px;color:#1e40af">当前已有 ${actives.length} 个活跃计划，新计划将与现有计划并存</p></div>`}
+  return `<div class="page">
+    <button style="display:flex;flex-direction:row;align-items:center;gap:4px;color:var(--p);font-size:14px;font-weight:500;background:none;border:none;cursor:pointer;margin-bottom:16px;white-space:nowrap" onclick="nav('checkin')"><span style="width:18px;height:18px;display:inline-block;flex-shrink:0">${svgIcon('back')}</span> 返回打卡</button>
+    <h1 class="page-title">创建暑假计划</h1>
+    ${activeHtml}
+    <div class="card">
+      <label style="font-size:14px;color:var(--g3);display:block;margin-bottom:4px">计划名称</label>
+      <input type="text" id="plan-name" value="暑假学习计划" maxlength="100" style="margin-bottom:12px">
+      <div class="flex gap-3 mb-3">
+        <div class="flex-1"><label style="font-size:14px;color:var(--g3);display:block;margin-bottom:4px">开始日期</label><input type="date" id="plan-start" value="2026-07-01"></div>
+        <div class="flex-1"><label style="font-size:14px;color:var(--g3);display:block;margin-bottom:4px">结束日期</label><input type="date" id="plan-end" value="2026-08-31"></div>
+      </div>
+    </div>
+    <div class="card">
+      <h3 style="font-weight:600;margin-bottom:12px">选择科目</h3>
+      <div class="flex" style="flex-wrap:wrap;gap:8px" id="subjects-wrap">
+        ${SUBJECTS.map(s=>`<button class="chip chip-off" onclick="toggleSubject(this,'${s}')">${s}</button>`).join('')}
+      </div>
+    </div>
+    <div class="card">
+      <h3 style="font-weight:600;margin-bottom:12px">自定义任务</h3>
+      <div id="custom-tasks-list"></div>
+      <div class="flex gap-2 mt-2">
+        <input type="text" id="new-task-name" placeholder="输入自定义任务名称" maxlength="30" style="flex:1">
+        <button style="width:40px;height:44px;background:#d1fae5;border-radius:12px;border:none;cursor:pointer;color:#059669;font-size:20px" onclick="addCustomTask()">+</button>
+      </div>
+      <p style="font-size:12px;color:var(--g4);margin-top:4px" id="custom-count">0/20</p>
+    </div>
+    <button class="btn btn-p mt-4" onclick="doCreatePlan()"${actives.length>=5?' disabled':''}>创建计划</button>
+  </div>`;
+}
+
+let selectedSubjects=new Set();
+let customTasks=[];
+function toggleSubject(el,s){if(selectedSubjects.has(s)){selectedSubjects.delete(s);el.className='chip chip-off'}else{selectedSubjects.add(s);el.className='chip chip-on'}}
+function addCustomTask(){
+  const inp=$('new-task-name');const name=inp.value.trim();if(!name)return;
+  if(customTasks.length>=20){showToast('自定义任务已达上限(20个)');return}
+  if(name.length>30){showToast('任务名称不超过30个字');return}
+  customTasks.push(name);inp.value='';
+  const list=$('custom-tasks-list');
+  list.innerHTML=customTasks.map((t,i)=>`<div class="flex items-center justify-between" style="padding:8px 0;border-bottom:1px solid var(--g6)"><span style="font-size:14px">${t}</span><button style="background:none;border:none;cursor:pointer;color:var(--g4)" onclick="removeCustomTask(${i})">${svgIcon('x')}</button></div>`).join('');
+  $('custom-count').textContent=customTasks.length+'/20';
+}
+function removeCustomTask(i){customTasks.splice(i,1);render()}
+function doArchive(pid){archivePlan(pid);showToast('已归档');render()}
+function doCreatePlan(){
+  const u=curUser();if(getActivePlans(u.id).length>=5){showToast('最多5个活跃计划');return}
+  const name=$('plan-name').value.trim()||'暑假学习计划';
+  const start=$('plan-start').value;const end=$('plan-end').value;
+  if(new Date(end)<=new Date(start)){showToast('结束日期必须晚于开始日期');return}
+  if(daysBetween(start,end)>120){showToast('计划跨度不能超过120天');return}
+  const allTasks=[];
+  for(const s of selectedSubjects){allTasks.push({taskName:s,subject:s,taskType:['checkbox','photo'],dailyTargetMinutes:0})}
+  for(const t of customTasks){allTasks.push({taskName:t,subject:'',taskType:['checkbox'],dailyTargetMinutes:0})}
+  if(!allTasks.length){showToast('请至少添加一个打卡任务');return}
+  createPlan(name,start,end,allTasks);selectedSubjects=new Set();customTasks=[];
+  showToast('计划创建成功！');nav('checkin')
+}
+
+let viewPlanDetail=null;
+function renderPlanDetail(){
+  const u=curUser();const plan=DB.plans.find(p=>p.id===viewPlanDetail);
+  if(!plan){nav('checkin');return ''}
+  const tasks=getTasksForPlan(plan.id);const isParent=plan.creatorId&&plan.creatorId!==u.id;
+  const creator=plan.creatorId?DB.users.find(x=>x.id===plan.creatorId):null;
+  const creatorLabel=isParent?`<span style="font-size:12px;color:#9333ea;background:#f3e8ff;padding:2px 8px;border-radius:8px">家长分配${creator?' · '+creator.nickname:''}</span>`:`<span style="font-size:12px;color:#2563eb;background:#dbeafe;padding:2px 8px;border-radius:8px">我创建的</span>`;
+  return `<div class="page">
+    <button style="display:flex;flex-direction:row;align-items:center;gap:4px;color:var(--p);font-size:14px;font-weight:500;background:none;border:none;cursor:pointer;margin-bottom:16px;white-space:nowrap" onclick="nav('checkin')"><span style="width:18px;height:18px;display:inline-block;flex-shrink:0">${svgIcon('back')}</span> 返回打卡</button>
+    <h1 class="page-title">${plan.planName}</h1>
+    <div class="card">
+      <div class="flex items-center gap-2 mb-2">${creatorLabel}</div>
+      <p style="font-size:14px;color:var(--g3)">${fmtDate(plan.startDate)} - ${fmtDate(plan.endDate)}</p>
+      <p style="font-size:12px;color:var(--g4);margin-top:4px">共 ${tasks.length} 个任务 · ${daysBetween(plan.startDate,plan.endDate)+1} 天</p>
+    </div>
+    <div class="card">
+      <h3 style="font-weight:600;font-size:14px;margin-bottom:8px">任务列表</h3>
+      ${tasks.map(t=>`<div class="flex items-center gap-2" style="padding:8px 0;border-bottom:1px solid var(--g6)"><div style="width:8px;height:8px;border-radius:50%;background:var(--p);flex-shrink:0"></div><span style="font-size:14px">${t.taskName}</span>${t.subject?`<span style="font-size:12px;color:var(--g4);margin-left:auto">${t.subject}</span>`:''}</div>`).join('')}
+    </div>
+    <button class="btn btn-s mt-4" style="color:#ef4444;border-color:#fca5a5" onclick="if(confirm('确定归档此计划？归档后将不再显示在打卡页')){archivePlan('${plan.id}');showToast('已归档');nav('checkin')}">归档此计划</button>
+  </div>`;
+}
+
+let parentSelectedStudent=null;let parentViewDate=todayStr();
+function renderParent(){
+  const u=curUser();const students=getBoundStudents(u.id);
+  let studentsHtml='';
+  if(!students.length){
+    studentsHtml=`<div class="text-center" style="padding:48px 0;color:var(--g4)"><div style="width:64px;height:64px;background:var(--g7);border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 12px">${svgIcon('user')}</div><p>还没有绑定孩子</p><p style="font-size:14px">输入孩子的邀请码进行绑定</p></div>`;
+  }else{
+    studentsHtml=students.map(s=>{
+      const rate=getDayRate(s.id,todayStr());const streak=getStreak(s.id);
+      return `<div class="card student-card flex items-center gap-3" onclick="viewStudent('${s.id}')">
+        <div class="avatar" style="width:48px;height:48px;background:#d1fae5;color:#059669;font-size:18px">${s.nickname[0]}</div>
+        <div class="flex-1"><h3 style="font-weight:600;font-size:14px">${s.nickname}</h3><p style="font-size:12px;color:var(--g4)">连续 ${streak} 天 · 今日 ${Math.round(rate*100)}%</p></div>
+        ${ringSVG(rate*100,44,4,`<span style="font-size:10px;font-weight:700">${Math.round(rate*100)}%</span>`)}
+        <span style="color:var(--g4)">${svgIcon('eye')}</span>
+      </div>`}).join('');
+  }
+  return `<div class="page">
+    <h1 class="page-title">家长监督</h1>
+    <div class="card">
+      <h3 style="font-weight:600;font-size:14px;margin-bottom:8px">绑定孩子</h3>
+      <div class="flex gap-2">
+        <input type="text" id="invite-code-input" placeholder="输入6位邀请码" maxlength="6" style="flex:1">
+        <button style="padding:0 16px;background:var(--p);color:white;border:none;border-radius:12px;font-size:14px;font-weight:500;cursor:pointer" onclick="doBind()">绑定</button>
+      </div>
+    </div>
+    ${studentsHtml}
+  </div>`;
+}
+function doBind(){const code=$('invite-code-input').value.trim();if(!code||code.length!==6){showToast('请输入6位邀请码');return}if(bindParent(code)){showToast('绑定成功！');render()}else{showToast('邀请码无效或已过期')}}
+function viewStudent(sid){parentSelectedStudent=sid;parentViewDate=todayStr();nav('parent-detail')}
+
+function renderParentDetail(){
+  const sid=parentSelectedStudent;const s=DB.users.find(u=>u.id===sid);if(!s){nav('parent');return ''}
+  const plans=getActivePlans(sid);const dc=getDayCheckins(sid,parentViewDate);const rate=getDayRate(sid,parentViewDate);const streak=getStreak(sid);
+  let taskList='';
+  if(!plans.length){taskList=`<div class="card text-center" style="padding:32px 0;color:var(--g4)"><p>该学生还没有学习计划</p><p style="font-size:14px;margin-top:4px">您可以为孩子分配任务计划</p></div>`}
+  else{
+    for(const plan of plans){
+      const tasks=getTasksForPlan(plan.id);
+      const planCreator=plan.creatorId?DB.users.find(u=>u.id===plan.creatorId):null;
+      const isParent=planCreator&&planCreator.id!==sid;
+      const creatorLabel=isParent?`<span style="font-size:11px;color:#9333ea;background:#f3e8ff;padding:1px 6px;border-radius:6px">家长分配</span>`:`<span style="font-size:11px;color:#2563eb;background:#dbeafe;padding:1px 6px;border-radius:6px">学生自建</span>`;
+      taskList+=`<div style="margin-top:12px"><div class="flex items-center justify-between mb-2"><p style="font-size:13px;font-weight:600;color:var(--g3)">${plan.planName} ${creatorLabel}</p>${isParent?`<button style="font-size:12px;color:#ef4444;background:none;border:none;cursor:pointer" onclick="if(confirm('确定取消该计划？')){archivePlan('${plan.id}');render()}">取消计划</button>`:''}</div>`;
+      taskList+=tasks.map(t=>{
+        const ci=dc.find(c=>c.taskId===t.id);const done=ci?.isCompleted||false;const photos=ci?.photoUrls||[];const dur=ci?.durationMinutes||0;
+        return `<div class="card" style="border-left:4px solid ${done?'#34d399':'#e5e7eb'}">
+          <div class="flex items-center gap-2"><div style="width:20px;height:20px;border-radius:50%;background:${done?'#10b981':'#e5e7eb'};display:flex;align-items:center;justify-content:center">${done?'<span style="color:white;font-size:12px">✓</span>':''}</div>
+          <span style="font-size:14px;${done?'color:var(--g4)':'font-weight:500'}">${t.taskName}</span>${dur>0?`<span style="margin-left:auto;font-size:12px;color:#f97316">${dur}分钟</span>`:''}</div>
+          ${photos.length?`<div class="flex gap-2 mt-2" style="margin-left:28px;flex-wrap:wrap">${photos.map((url,pi)=>`<img src="${url}" style="width:64px;height:64px;border-radius:8px;object-fit:cover;cursor:pointer" onclick="showLightbox(this.src)">`).join('')}</div>`:''}
+        </div>`}).join('');
+      taskList+=`</div>`;
+    }
+  }
+
+  return `<div class="page">
+    <button style="display:flex;flex-direction:row;align-items:center;gap:4px;color:var(--p);font-size:14px;font-weight:500;background:none;border:none;cursor:pointer;margin-bottom:16px;white-space:nowrap" onclick="nav('parent')"><span style="width:18px;height:18px;display:inline-block;flex-shrink:0">${svgIcon('back')}</span> 返回</button>
+    <div class="flex items-center gap-3 mb-4">
+      <div class="avatar" style="width:48px;height:48px;background:#d1fae5;color:#059669;font-size:18px">${s.nickname[0]}</div>
+      <div class="flex-1"><h2 style="font-weight:700">${s.nickname}</h2><p style="font-size:12px;color:var(--g4)">连续打卡 ${streak} 天</p></div>
+      ${ringSVG(rate*100,50,4,`<span style="font-size:11px;font-weight:700">${Math.round(rate*100)}%</span>`)}
+    </div>
+    <div class="card flex items-center gap-2">
+      <span style="color:var(--g4)">${svgIcon('clock')}</span>
+      <input type="date" id="parent-date" value="${parentViewDate}" onchange="parentChangeDate(this.value)" style="font-size:14px;flex:1">
+      <span style="font-size:14px;color:var(--g4)">${fmtDate(parentViewDate)}</span>
+    </div>
+    ${taskList}
+    <button class="btn btn-p mt-4" onclick="parentAssignSubjects=new Set();parentAssignCustom=[];nav('parent-assign')">为 ${s.nickname} 分配任务计划</button>
+  </div>`;
+}
+function parentChangeDate(d){parentViewDate=d;render()}
+
+// Parent assign plan to student
+let parentAssignSubjects=new Set();
+let parentAssignCustom=[];
+function renderParentAssign(){
+  const sid=parentSelectedStudent;const s=DB.users.find(u=>u.id===sid);if(!s){nav('parent');return ''}
+  const actives=getActivePlans(sid);
+  let activeHtml='';
+  if(actives.length>0){activeHtml=`<div class="card" style="background:#eff6ff;border:1px solid #bfdbfe"><p style="font-size:14px;color:#1e40af;margin-bottom:4px">该学生当前有 ${actives.length} 个活跃计划</p><p style="font-size:12px;color:#3b82f6">新计划将与现有计划并存，学生可同时完成多个计划的任务</p></div>`}
+  return `<div class="page">
+    <button style="display:flex;flex-direction:row;align-items:center;gap:4px;color:var(--p);font-size:14px;font-weight:500;background:none;border:none;cursor:pointer;margin-bottom:16px;white-space:nowrap" onclick="nav('parent-detail')"><span style="width:18px;height:18px;display:inline-block;flex-shrink:0">${svgIcon('back')}</span> 返回</button>
+    <h1 class="page-title">为 ${s.nickname} 分配任务</h1>
+    ${activeHtml}
+    <div class="card">
+      <label style="font-size:14px;color:var(--g3);display:block;margin-bottom:4px">计划名称</label>
+      <input type="text" id="pa-plan-name" value="${s.nickname}的暑假计划" maxlength="100" style="margin-bottom:12px">
+      <div class="flex gap-3 mb-3">
+        <div class="flex-1"><label style="font-size:14px;color:var(--g3);display:block;margin-bottom:4px">开始日期</label><input type="date" id="pa-start" value="2026-07-01"></div>
+        <div class="flex-1"><label style="font-size:14px;color:var(--g3);display:block;margin-bottom:4px">结束日期</label><input type="date" id="pa-end" value="2026-08-31"></div>
+      </div>
+    </div>
+    <div class="card">
+      <h3 style="font-weight:600;margin-bottom:12px">选择科目</h3>
+      <div class="flex" style="flex-wrap:wrap;gap:8px" id="pa-subjects-wrap">
+        ${SUBJECTS.map(s=>`<button class="chip chip-off" onclick="togglePASubject(this,'${s}')">${s}</button>`).join('')}
+      </div>
+    </div>
+    <div class="card">
+      <h3 style="font-weight:600;margin-bottom:12px">自定义任务</h3>
+      <div id="pa-custom-list">${parentAssignCustom.map((t,i)=>`<div class="flex items-center justify-between" style="padding:8px 0;border-bottom:1px solid var(--g6)"><span style="font-size:14px">${t}</span><button style="background:none;border:none;cursor:pointer;color:var(--g4)" onclick="removePACustom(${i})">${svgIcon('x')}</button></div>`).join('')}</div>
+      <div class="flex gap-2 mt-2">
+        <input type="text" id="pa-new-task" placeholder="输入自定义任务名称" maxlength="30" style="flex:1">
+        <button style="width:40px;height:44px;background:#d1fae5;border-radius:12px;border:none;cursor:pointer;color:#059669;font-size:20px" onclick="addPACustom()">+</button>
+      </div>
+      <p style="font-size:12px;color:var(--g4);margin-top:4px" id="pa-count">${parentAssignCustom.length}/20</p>
+    </div>
+    <button class="btn btn-p mt-4" onclick="doParentAssign()">分配计划给 ${s.nickname}</button>
+  </div>`;
+}
+function togglePASubject(el,s){if(parentAssignSubjects.has(s)){parentAssignSubjects.delete(s);el.className='chip chip-off'}else{parentAssignSubjects.add(s);el.className='chip chip-on'}}
+function addPACustom(){
+  const inp=$('pa-new-task');const name=inp.value.trim();if(!name)return;
+  if(parentAssignCustom.length>=20){showToast('自定义任务已达上限');return}
+  parentAssignCustom.push(name);inp.value='';render()
+}
+function removePACustom(i){parentAssignCustom.splice(i,1);render()}
+function doParentAssign(){
+  const sid=parentSelectedStudent;if(!sid)return;
+  if(getActivePlans(sid).length>=5){showToast('学生已有5个活跃计划');return}
+  const name=$('pa-plan-name').value.trim()||'暑假学习计划';
+  const start=$('pa-start').value;const end=$('pa-end').value;
+  if(new Date(end)<=new Date(start)){showToast('结束日期必须晚于开始日期');return}
+  if(daysBetween(start,end)>120){showToast('计划跨度不能超过120天');return}
+  const allTasks=[];
+  for(const s of parentAssignSubjects){allTasks.push({taskName:s,subject:s,taskType:['checkbox','photo'],dailyTargetMinutes:0})}
+  for(const t of parentAssignCustom){allTasks.push({taskName:t,subject:'',taskType:['checkbox'],dailyTargetMinutes:0})}
+  if(!allTasks.length){showToast('请至少添加一个打卡任务');return}
+  createPlan(name,start,end,allTasks,sid);
+  parentAssignSubjects=new Set();parentAssignCustom=[];
+  showToast('计划已分配给学生！');nav('parent-detail')
+}
+
+function renderAchievements(){
+  const u=curUser();const sid=u.id;const achs=DB.achievements.filter(a=>a.studentId===sid);
+  const completedDates=getCompletedDatesSet(sid);const streak=getStreak(sid);
+  const totalDays=completedDates.size;
+  const totalMins=DB.checkins.filter(c=>c.studentId===sid&&c.durationMinutes).reduce((s,c)=>s+(c.durationMinutes||0),0);
+
+  // Heatmap for current month
+  const now=new Date();const yr=now.getFullYear();const mo=now.getMonth();
+  const planTasks=getAllActiveTasks(sid);
+  const compMap=new Map();
+  if(planTasks.length){
+    const tids=new Set(planTasks.map(t=>t.id));const rcs=DB.checkins.filter(c=>c.studentId===sid&&tids.has(c.taskId));
+    const dates=new Set(rcs.map(c=>c.checkinDate));
+    for(const d of dates){const dc=rcs.filter(c=>c.checkinDate===d&&c.isCompleted);compMap.set(d,planTasks.length?Math.min(dc.length/planTasks.length,1):0)}
+  }
+
+  const firstDay=new Date(yr,mo,1);const lastDay=new Date(yr,mo+1,0);const startDow=firstDay.getDay();const dim=lastDay.getDate();
+  const wdays=['日','一','二','三','四','五','六'];
+  function hmColor(r){if(r<=0)return'#e5e7eb';if(r<.5)return'#bbf7d0';if(r<1)return'#4ade80';return'#16a34a'}
+  let cells=[];for(let i=0;i<startDow;i++)cells.push('<div></div>');
+  for(let d=1;d<=dim;d++){
+    const ds=`${yr}-${String(mo+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;const r=compMap.get(ds)||0;
+    cells.push(`<div class="hm-cell" style="background:${hmColor(r)}" title="${ds}: ${Math.round(r*100)}%"><span style="color:${r>=1?'white':'#6b7280'}">${d}</span></div>`)
+  }
+
+  let badgesHtml=Object.entries(BADGES).map(([k,info])=>{
+    const earned=achs.find(a=>a.badgeType===k);
+    return `<div class="badge-card ${earned?'earned':'locked'}"><div class="badge-icon">${info.icon}</div><div class="badge-name">${info.label}</div><div class="badge-date">${earned?new Date(earned.earnedAt).toLocaleDateString():'未解锁'}</div></div>`
+  }).join('');
+
+  return `<div class="page">
+    <h1 class="page-title">成就中心</h1>
+    <div class="streak-banner">
+      <div class="streak-num">${streak}</div><div class="streak-label">连续打卡天数</div>
+      <div class="streak-stats">
+        <div class="streak-stat"><div class="v">${totalDays}</div><div class="l">累计打卡</div></div>
+        <div class="streak-stat"><div class="v">${Math.round(totalMins/60)}</div><div class="l">学习小时</div></div>
+        <div class="streak-stat"><div class="v">${achs.length}</div><div class="l">获得徽章</div></div>
+      </div>
+    </div>
+    <div class="card"><h3 style="font-weight:600;margin-bottom:12px">徽章墙</h3><div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px">${badgesHtml}</div></div>
+    <div class="card"><h3 style="font-weight:600;margin-bottom:8px">打卡日历</h3>
+      <div class="text-center" style="font-weight:600;font-size:14px;margin-bottom:8px">${yr}年${mo+1}月</div>
+      <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px">
+        ${wdays.map(w=>`<div class="text-center" style="font-size:12px;color:var(--g4);height:18px">${w}</div>`).join('')}
+        ${cells.join('')}
+      </div>
+      <div class="flex items-center justify-center gap-2 mt-3" style="font-size:12px;color:var(--g4)">
+        <span>少</span>${['#e5e7eb','#bbf7d0','#4ade80','#16a34a'].map(c=>`<div style="width:12px;height:12px;border-radius:2px;background:${c}"></div>`).join('')}<span>多</span>
+      </div>
+    </div>
+  </div>`;
+}
+
+function renderStats(){
+  const u=curUser();const sid=u.role==='parent'?getBoundStudents(u.id)[0]?.id:u.id;
+  if(!sid)return `<div class="page text-center" style="padding-top:80px;color:var(--g4)"><p>暂无数据</p></div>`;
+  const plans=getActivePlans(sid);const tasks=getAllActiveTasks(sid);
+  if(!plans.length||!tasks.length)return `<div class="page text-center" style="padding-top:80px;color:var(--g4)"><p>还没有学习计划</p><p style="font-size:14px">创建计划后这里会显示统计数据</p></div>`;
+
+  // Use the earliest start and latest end across all plans
+  const earliestStart=plans.reduce((m,p)=>p.startDate<m?p.startDate:m,plans[0].startDate);
+  const latestEnd=plans.reduce((m,p)=>p.endDate>m?p.endDate:m,plans[0].endDate);
+  const totalDays=daysBetween(earliestStart,latestEnd)+1;
+  const rawElapsed=daysBetween(earliestStart,todayStr())+1;
+  const elapsed=Math.max(0,Math.min(totalDays,rawElapsed));
+  const progPct=totalDays>0?Math.round(Math.max(0,elapsed)/totalDays*100):0;
+  const scs=DB.checkins.filter(c=>c.studentId===sid&&tasks.some(t=>t.id===c.taskId));
+  const overallDone=scs.filter(c=>c.isCompleted).length;
+  const checkinDates=new Set(scs.map(c=>c.checkinDate));
+  const effectiveElapsed=Math.max(elapsed,checkinDates.size);
+  const overallTotal=effectiveElapsed*tasks.length;
+  const overallRate=overallTotal>0?overallDone/overallTotal:0;
+  const totalMins=scs.reduce((s,c)=>s+(c.durationMinutes||0),0);
+
+  // Last 7 days
+  let barsHtml='';
+  for(let i=6;i>=0;i--){
+    const d=new Date();d.setDate(d.getDate()-i);const ds=d.toISOString().slice(0,10);
+    const dc=scs.filter(c=>c.checkinDate===ds&&c.isCompleted);const r=tasks.length?Math.min(dc.length/tasks.length,1):0;
+    barsHtml+=`<div class="bar"><div class="bar-fill" style="height:${Math.max(r*80,2)}px"></div><div class="bar-label">${ds.slice(5)}</div></div>`
+  }
+
+  // Per subject
+  let subjHtml=tasks.map(t=>{
+    const tc=scs.filter(c=>c.taskId===t.id&&c.isCompleted);const days=new Set(tc.map(c=>c.checkinDate)).size;
+    const r=effectiveElapsed>0?days/effectiveElapsed:0;const mins=tc.reduce((s,c)=>s+(c.durationMinutes||0),0);
+    return `<div style="margin-bottom:12px">
+      <div class="flex justify-between items-center mb-2"><span style="font-size:14px">${t.taskName}</span><span style="font-size:12px;color:var(--g4)">${days}天 · ${Math.round(r*100)}%</span></div>
+      <div style="height:8px;background:var(--g7);border-radius:4px;overflow:hidden"><div style="height:100%;background:#34d399;border-radius:4px;width:${r*100}%"></div></div>
+      ${mins>0?`<div style="font-size:11px;color:var(--g4);margin-top:2px">${mins}分钟</div>`:''}
+    </div>`}).join('');
+
+  return `<div class="page">
+    <h1 class="page-title">数据统计</h1>
+    <div class="card"><h3 style="font-weight:600;font-size:14px;margin-bottom:12px">整体进度</h3>
+      <div class="flex items-center gap-4">
+        ${ringSVG(progPct,80,6,`<div class="text-center"><div style="font-size:14px;font-weight:700">${progPct}%</div><div style="font-size:10px;color:var(--g4)">时间</div></div>`)}
+        <div class="flex-1">
+          <div class="flex justify-between" style="font-size:14px;margin-bottom:8px"><span style="color:var(--g4)">已过天数</span><span style="font-weight:500">${elapsed>0?elapsed:checkinDates.size} / ${totalDays} 天</span></div>
+          <div class="flex justify-between" style="font-size:14px;margin-bottom:8px"><span style="color:var(--g4)">完成率</span><span style="font-weight:500">${Math.round(overallRate*100)}%</span></div>
+          <div class="flex justify-between" style="font-size:14px"><span style="color:var(--g4)">总学习时长</span><span style="font-weight:500">${Math.round(totalMins/60)}小时${totalMins%60}分</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="card"><h3 style="font-weight:600;font-size:14px;margin-bottom:12px">近7天完成趋势</h3><div class="flex items-end gap-1" style="height:96px">${barsHtml}</div></div>
+    <div class="card"><h3 style="font-weight:600;font-size:14px;margin-bottom:12px">各科目统计</h3>${subjHtml}</div>
+  </div>`;
+}
+
+function renderProfile(){
+  const u=curUser();
+  const invCode=u.role==='student'?getInviteCode(u.id):'';
+  const bParents=u.role==='student'?getBoundParents(u.id):[];
+  const bStudents=u.role==='parent'?getBoundStudents(u.id):[];
+
+  let inviteHtml='';
+  if(u.role==='student'&&invCode){
+    inviteHtml=`<div class="card">
+      <h3 style="font-weight:600;font-size:14px;margin-bottom:8px">邀请家长绑定</h3>
+      <div style="background:#ecfdf5;border-radius:12px;padding:16px;text-align:center">
+        <p style="font-size:12px;color:var(--g4);margin-bottom:4px">邀请码</p>
+        <div style="font-size:30px;font-weight:700;color:#059669;letter-spacing:.1em;margin-bottom:8px">${invCode}</div>
+        <button style="font-size:14px;color:#059669;font-weight:500;background:none;border:none;cursor:pointer;display:flex;align-items:center;gap:4px;margin:0 auto" onclick="copyCode('${invCode}')">${svgIcon('copy')} 复制邀请码</button>
+      </div>
+      ${bParents.length?`<div class="mt-3"><p style="font-size:12px;color:var(--g4);margin-bottom:4px">已绑定家长:</p>${bParents.map(p=>`<div class="flex items-center gap-2" style="padding:4px 0"><div class="avatar" style="width:24px;height:24px;background:#f3e8ff;color:#9333ea;font-size:12px">${p.nickname[0]}</div><span style="font-size:14px">${p.nickname}</span></div>`).join('')}</div>`:''}
+    </div>`}
+  let boundHtml='';
+  if(u.role==='parent'&&bStudents.length){
+    boundHtml=`<div class="card"><h3 style="font-weight:600;font-size:14px;margin-bottom:8px">已绑定学生</h3>${bStudents.map(s=>`<div class="flex items-center gap-2" style="padding:4px 0"><div class="avatar" style="width:24px;height:24px;background:#dbeafe;color:#2563eb;font-size:12px">${s.nickname[0]}</div><span style="font-size:14px">${s.nickname}</span></div>`).join('')}</div>`}
+
+  return `<div class="page">
+    <h1 class="page-title">个人中心</h1>
+    <div class="card flex items-center gap-3">
+      <div class="avatar" style="width:56px;height:56px;background:#d1fae5;color:#059669;font-size:20px">${u.nickname[0]}</div>
+      <div class="flex-1"><h2 style="font-weight:700;font-size:18px">${u.nickname}</h2>
+        <span style="display:inline-block;padding:2px 8px;border-radius:12px;font-size:12px;font-weight:500;background:${u.role==='student'?'#dbeafe':'#f3e8ff'};color:${u.role==='student'?'#2563eb':'#9333ea'}">${u.role==='student'?'学生':'家长'}</span>
+      </div>
+    </div>
+    ${inviteHtml}${boundHtml}
+    <div class="card"><div class="flex justify-between" style="font-size:14px;padding:8px 0"><span style="color:var(--g4)">注册时间</span><span>${new Date(u.createdAt).toLocaleDateString()}</span></div></div>
+    <button class="btn btn-s mt-4 flex items-center justify-center gap-2" onclick="doLogout()"><span style="width:16px;height:16px;display:inline-block">${svgIcon('logout')}</span> 退出登录</button>
+  </div>`;
+}
+function copyCode(code){navigator.clipboard?.writeText(code).then(()=>showToast('邀请码已复制'),()=>showToast('邀请码: '+code))}
+function doLogout(){logout();selectedSubjects=new Set();customTasks=[];nav('login')}
+
+function renderTabBar(){
+  const u=curUser();
+  const sTabs=[{p:'checkin',l:'打卡',i:'checkcircle'},{p:'stats',l:'统计',i:'chart'},{p:'achievements',l:'成就',i:'trophy'},{p:'profile',l:'我的',i:'user'}];
+  const pTabs=[{p:'parent',l:'监督',i:'checkcircle'},{p:'stats',l:'统计',i:'chart'},{p:'profile',l:'我的',i:'user'}];
+  const tabs=u.role==='parent'?pTabs:sTabs;
+  return `<nav class="tab-bar">${tabs.map(t=>`<button class="tab-item ${currentPage===t.p?'active':''}" onclick="nav('${t.p}')">${svgIcon(t.i)}<span>${t.l}</span></button>`).join('')}</nav>`;
+}
+
+function bindEvents(){
+  const nameInput=$('login-name');
+  if(nameInput){nameInput.addEventListener('keydown',e=>{if(e.key==='Enter')doLogin()})}
+  const taskInput=$('new-task-name');
+  if(taskInput){taskInput.addEventListener('keydown',e=>{if(e.key==='Enter')addCustomTask()})}
+  const paTaskInput=$('pa-new-task');
+  if(paTaskInput){paTaskInput.addEventListener('keydown',e=>{if(e.key==='Enter')addPACustom()})}
+}
+
+// ===== INIT =====
+load();render();
+</script>
+</body>
+</html>
